@@ -77,12 +77,13 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
                         color: numTileColor[e.animationValue.value],
                       ),
                       child: Center(
-                        child: Text("${e.animationValue.value}"),
-                        style:TextStyle(
-                          fontSize: 35,
-                          fontWeight:FontWeight.w900
-                          ) 
-                        )
+                        child: Text(
+                          "${e.animationValue.value}",
+                          style: TextStyle(
+                            fontSize: 35,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
                       ),
                     ),
                   ),
