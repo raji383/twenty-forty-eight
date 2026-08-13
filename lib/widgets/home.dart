@@ -57,6 +57,7 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     double gridsize = MediaQuery.of(context).size.width - 16.0 * 2;
     double TileSize = (gridsize - 4.0 * 2) / 4;
+    double scor=0;
     List<Widget> stackItems = [];
     stackItems.addAll(
       flattenedGrid.map(
@@ -120,6 +121,7 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
     );
     return Scaffold(
       backgroundColor: tan,
+      appBar: AppBar(title: Text("Scor: "),),
       body: Center(
         child: Container(
           width: gridsize,

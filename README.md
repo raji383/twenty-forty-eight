@@ -127,16 +127,12 @@ A possible project structure:
 lib/
 ├── main.dart
 ├── models/
+│   ├── colors.dart
 │   └── tile.dart
 ├── game/
-│   └── game_controller.dart
-├── widgets/
-│   ├── game_board.dart
-│   ├── game_tile.dart
-│   ├── score_board.dart
-│   └── game_over.dart
-└── screens/
-    └── game_screen.dart
+│   └── game.dart
+└── widgets/
+    └── home.dart    
 ```
 
 The exact structure may differ depending on the implementation.
@@ -159,13 +155,13 @@ Make sure you have installed:
 Clone the repository:
 
 ```bash
-git clone <repository-url>
+git clone https://learn.zone01oujda.ma/git/abenramd/twenty-forty-eight.git
 ```
 
 Navigate to the project:
 
 ```bash
-cd <project-folder>
+cd twenty-forty-eight
 ```
 
 Install dependencies:
@@ -229,23 +225,6 @@ The game is over when:
 
 ---
 
-## ⭐ Bonus Features
-
-Possible additional improvements:
-
-* [ ] Difficulty levels
-* [ ] Custom board sizes (4×4, 5×5, 6×6, ...)
-* [ ] Custom starting tile values
-* [ ] On-screen movement buttons
-* [ ] Sound effects
-* [ ] Background music
-* [ ] Improved animations
-* [ ] Responsive layouts for different screen sizes
-* [ ] Dark mode
-* [ ] Persistent best score
-* [ ] Win screen when reaching 2048
-
----
 
 ## 📸 Screenshots
 
@@ -285,3 +264,9 @@ Important implementation considerations include:
 This project was created for educational purposes.
 
 Feel free to use the code as a reference for learning Flutter and game development.
+
+## auth
+```
+@azraji
+@abenramd
+```
