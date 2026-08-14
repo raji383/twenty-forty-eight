@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:twenty_forty_eight/models/colors.dart';
 import 'package:twenty_forty_eight/models/tile.dart';
@@ -12,6 +14,10 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
   late AnimationController controller;
+  int score = 0;
+  int bestScor = 0;
+  bool gameOver = false;
+  bool isAnimating = false;
   List<List<Tile>> grid = List.generate(
     4,
     (y) => List.generate(4, (x) => Tile(x, y, 0)),
@@ -20,6 +26,23 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
   Iterable<Tile> get flattenedGrid => grid.expand((e) => e);
   Iterable<List<Tile>> get col =>
       List.generate(4, (x) => List.generate(4, (y) => grid[y][x]));
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  void addRandomTile() {
+    final random = Random();
+    final emptyTiles = flattenedGrid.where((tile) => tile.val == 0).toList();
+    if (emptyTiles.isEmpty) return;
+
+    final tile = emptyTiles[random.nextInt(emptyTiles.length)];
+
+    tile.val = random.nextBool() ? 2 : 4;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -30,34 +53,43 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
     );
     controller.addStatusListener((status) {
       if (status == AnimationStatus.completed) {
-        toAdd.forEach((el) {
-          grid[el.y][el.x].val = el.val;
+        setState(() {
+          for (final el in toAdd) {
+            grid[el.y][el.x].val = el.val;
+          }
+          toAdd.clear();
+          flattenedGrid.forEach((el) => el.resetAnimations());
+          isAnimating = false;
+          if (!canMove()) {
+            gameOver = true;
+            updateBestScore();
+          }
         });
-        flattenedGrid.forEach((el) {
-          el.resetAnimations();
-        });
-        toAdd.clear();
       }
     });
-    grid[1][2].val = 2;
-    grid[3][2].val = 16;
-    grid[2][2].val = 4;
-    grid[0][2].val = 2;
+    final random = Random();
+    final numberOfTiles = 3 + random.nextInt(2);
+    for (int i = 0; i < numberOfTiles; i++) {
+      addRandomTile();
+    }
 
     flattenedGrid.forEach((el) => el.resetAnimations());
   }
 
   void addNewTile() {
-    List<Tile> empty = flattenedGrid.where((e) => e.val == 0).toList();
+    final empty = flattenedGrid.where((e) => e.val == 0).toList();
+    if (empty.isEmpty) return;
+    final random = Random();
     empty.shuffle();
-    toAdd.add(Tile(empty.first.x, empty.first.y, 2)..appear(controller));
+    final tile = empty.first;
+    final value = random.nextBool() ? 2 : 4;
+    toAdd.add(Tile(tile.x, tile.y, value)..appear(controller));
   }
 
   @override
   Widget build(BuildContext context) {
     double gridsize = MediaQuery.of(context).size.width - 16.0 * 2;
     double TileSize = (gridsize - 4.0 * 2) / 4;
-    double scor=0;
     List<Widget> stackItems = [];
     stackItems.addAll(
       flattenedGrid.map(
@@ -121,7 +153,18 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
     );
     return Scaffold(
       backgroundColor: tan,
-      appBar: AppBar(title: Text("Scor: "),),
+      appBar: AppBar(
+        title: Text("Score: $score    Best: $bestScor"),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: ElevatedButton(
+              onPressed: restartGame,
+              child: const Text("Restart"),
+            ),
+          ),
+        ],
+      ),
       body: Center(
         child: Container(
           width: gridsize,
@@ -135,13 +178,17 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
             autofocus: true,
             onKeyEvent: (node, event) {
               if (event is KeyDownEvent) {
-                if (event.logicalKey == LogicalKeyboardKey.arrowUp) {
+                if (event.logicalKey == LogicalKeyboardKey.arrowUp &&
+                    canswapUp()) {
                   doSwipe(swipeUp);
-                } else if (event.logicalKey == LogicalKeyboardKey.arrowDown) {
+                } else if (event.logicalKey == LogicalKeyboardKey.arrowDown &&
+                    canswapDown()) {
                   doSwipe(swipeDown);
-                } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
+                } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft &&
+                    canswapLeft()) {
                   doSwipe(swipeLeft);
-                } else if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
+                } else if (event.logicalKey == LogicalKeyboardKey.arrowRight &&
+                    canswapRight()) {
                   doSwipe(swipeRigt);
                 }
               }
@@ -179,16 +226,20 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
     );
   }
 
-  bool canswap(List<Tile> tile) {
-    for (int i = 0; i < tile.length; i++) {
-      if (tile[i].val == 0) {
-        if (tile.skip(i + 1).any((el) => el.val != 0)) {
+  bool canswap(List<Tile> tiles) {
+    for (int i = 0; i < tiles.length; i++) {
+      if (tiles[i].val == 0) {
+        if (tiles.skip(i + 1).any((el) => el.val != 0)) {
           return true;
         }
       } else {
-        Tile nexNode = tile.skip(i + 1).firstWhere((e) => e.val != 0);
-        if (nexNode.val == tile[i].val) {
-          return true;
+        final nextTiles = tiles.skip(i + 1).where((e) => e.val != 0);
+        if (nextTiles.isNotEmpty) {
+          final next = nextTiles.first;
+
+          if (next.val == tiles[i].val) {
+            return true;
+          }
         }
       }
     }
@@ -201,6 +252,8 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
   bool canswapDown() => col.map((e) => e.reversed.toList()).any(canswap);
 
   void doSwipe(void Function() swipefn) {
+    if (isAnimating || gameOver) return;
+
     setState(() {
       swipefn();
       addNewTile();
@@ -236,6 +289,8 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
 
         if (second != null && second.val == t.val) {
           result += second.val;
+          score += result;
+          updateBestScore();
           second.moveTo(controller, tiles[i].x, tiles[i].y);
           second.bounce(controller);
           second.changeNumber(controller, result);
@@ -247,5 +302,41 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
         tiles[i].val = result;
       }
     }
+
+    if (!canMove()) {
+      gameOver = true;
+    }
+  }
+
+  void updateBestScore() {
+    if (score > bestScor) {
+      bestScor = score;
+    }
+  }
+
+  bool canMove() {
+    return canswapLeft() || canswapRight() || canswapUp() || canswapDown();
+  }
+
+  void restartGame() {
+    setState(() {
+      for (final tile in flattenedGrid) {
+        tile.val = 0;
+      }
+
+      toAdd.clear();
+
+      score = 0;
+      gameOver = false;
+
+      final random = Random();
+      final numberOfTiles = 3 + random.nextInt(2);
+
+      for (int i = 0; i < numberOfTiles; i++) {
+        addRandomTile();
+      }
+
+      flattenedGrid.forEach((tile) => tile.resetAnimations());
+    });
   }
 }
