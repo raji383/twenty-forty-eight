@@ -1,9 +1,11 @@
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:twenty_forty_eight/models/colors.dart';
+import 'package:twenty_forty_eight/widgets/gameover.dart';
 import 'package:twenty_forty_eight/models/tile.dart';
-import 'package:flutter/services.dart';
+import 'package:twenty_forty_eight/widgets/game_board.dart';
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -13,9 +15,11 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
+  static const String _bestScoreKey = 'best_score';
+
   late AnimationController controller;
   int score = 0;
-  int bestScor = 0;
+  int bestScore = 0;
   bool gameOver = false;
   bool isAnimating = false;
   List<List<Tile>> grid = List.generate(
@@ -28,24 +32,10 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
       List.generate(4, (x) => List.generate(4, (y) => grid[y][x]));
 
   @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  void addRandomTile() {
-    final random = Random();
-    final emptyTiles = flattenedGrid.where((tile) => tile.val == 0).toList();
-    if (emptyTiles.isEmpty) return;
-
-    final tile = emptyTiles[random.nextInt(emptyTiles.length)];
-
-    tile.val = random.nextBool() ? 2 : 4;
-  }
-
-  @override
   void initState() {
     super.initState();
+
+    _loadBestScore();
 
     controller = AnimationController(
       vsync: this,
@@ -76,85 +66,18 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
     flattenedGrid.forEach((el) => el.resetAnimations());
   }
 
-  void addNewTile() {
-    final empty = flattenedGrid.where((e) => e.val == 0).toList();
-    if (empty.isEmpty) return;
-    final random = Random();
-    empty.shuffle();
-    final tile = empty.first;
-    final value = random.nextBool() ? 2 : 4;
-    toAdd.add(Tile(tile.x, tile.y, value)..appear(controller));
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    double gridsize = MediaQuery.of(context).size.width - 16.0 * 2;
-    double TileSize = (gridsize - 4.0 * 2) / 4;
-    List<Widget> stackItems = [];
-    stackItems.addAll(
-      flattenedGrid.map(
-        (e) => Positioned(
-          left: e.x * TileSize,
-          top: e.y * TileSize,
-          width: TileSize,
-          height: TileSize,
-          child: Center(
-            child: Container(
-              width: TileSize - 4.0 * 2,
-              height: TileSize - 4.0 * 2,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8.0),
-                color: lightBrown,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-
-    stackItems.addAll(
-      [flattenedGrid, toAdd]
-          .expand((e) => e)
-          .map(
-            (e) => AnimatedBuilder(
-              animation: controller,
-              builder: (context, child) => e.animationValue.value == 0
-                  ? SizedBox()
-                  : Positioned(
-                      left: e.animationX.value * TileSize,
-                      top: e.animationY.value * TileSize,
-                      width: TileSize,
-                      height: TileSize,
-                      child: Center(
-                        child: Container(
-                          width: (TileSize - 4.0 * 2) * e.scale.value,
-                          height: (TileSize - 4.0 * 2) * e.scale.value,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(8.0),
-                            color: numTileColor[e.animationValue.value],
-                          ),
-                          child: Center(
-                            child: Text(
-                              "${e.animationValue.value}",
-                              style: TextStyle(
-                                color: e.animationValue.value <= 4
-                                    ? greyText
-                                    : Colors.white,
-                                fontSize: 35,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-            ),
-          ),
-    );
     return Scaffold(
       backgroundColor: tan,
       appBar: AppBar(
-        title: Text("Score: $score    Best: $bestScor"),
+        title: Text("Score: $score    Best: $bestScore"),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 10),
@@ -165,91 +88,52 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
           ),
         ],
       ),
-      body: Center(
-        child: Container(
-          width: gridsize,
-          height: gridsize,
-          padding: EdgeInsets.all(4.0),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8.0),
-            color: darkBrown,
-          ),
-          child: Focus(
-            autofocus: true,
-            onKeyEvent: (node, event) {
-              if (event is KeyDownEvent) {
-                if (event.logicalKey == LogicalKeyboardKey.arrowUp &&
-                    canswapUp()) {
-                  doSwipe(swipeUp);
-                } else if (event.logicalKey == LogicalKeyboardKey.arrowDown &&
-                    canswapDown()) {
-                  doSwipe(swipeDown);
-                } else if (event.logicalKey == LogicalKeyboardKey.arrowLeft &&
-                    canswapLeft()) {
-                  doSwipe(swipeLeft);
-                } else if (event.logicalKey == LogicalKeyboardKey.arrowRight &&
-                    canswapRight()) {
-                  doSwipe(swipeRigt);
-                }
-              }
-
-              return KeyEventResult.handled;
-            },
-
-            child: GestureDetector(
-              onVerticalDragEnd: (details) {
-                if (details.velocity.pixelsPerSecond.dy < -250 && canswapUp()) {
-                  //up
-                  doSwipe(swipeUp);
-                } else if (details.velocity.pixelsPerSecond.dy > 250 &&
-                    canswapDown()) {
-                  //down
-                  doSwipe(swipeDown);
-                }
-              },
-              onHorizontalDragEnd: (details) {
-                if (details.velocity.pixelsPerSecond.dx < -1000 &&
-                    canswapLeft()) {
-                  //left
-                  doSwipe(swipeLeft);
-                } else if (details.velocity.pixelsPerSecond.dx > 1000 &&
-                    canswapRight()) {
-                  //rigt
-                  doSwipe(swipeRigt);
-                }
-              },
-              child: Stack(children: stackItems),
-            ),
-          ),
-        ),
+      body: GameBoard(
+        grid: grid,
+        toAdd: toAdd,
+        controller: controller,
+        overlay: gameOver
+            ? GameOver(
+                score: score,
+                bestScore: bestScore,
+                onRestart: restartGame,
+              )
+            : null,
+        canSwipe: (direction) => switch (direction) {
+          SwipeDirection.up => canswapUp(),
+          SwipeDirection.down => canswapDown(),
+          SwipeDirection.left => canswapLeft(),
+          SwipeDirection.right => canswapRight(),
+        },
+        onSwipe: (direction) => switch (direction) {
+          SwipeDirection.up => doSwipe(swipeUp),
+          SwipeDirection.down => doSwipe(swipeDown),
+          SwipeDirection.left => doSwipe(swipeLeft),
+          SwipeDirection.right => doSwipe(swipeRight),
+        },
       ),
     );
   }
 
-  bool canswap(List<Tile> tiles) {
-    for (int i = 0; i < tiles.length; i++) {
-      if (tiles[i].val == 0) {
-        if (tiles.skip(i + 1).any((el) => el.val != 0)) {
-          return true;
-        }
-      } else {
-        final nextTiles = tiles.skip(i + 1).where((e) => e.val != 0);
-        if (nextTiles.isNotEmpty) {
-          final next = nextTiles.first;
+  void addRandomTile() {
+    final random = Random();
+    final emptyTiles = flattenedGrid.where((tile) => tile.val == 0).toList();
+    if (emptyTiles.isEmpty) return;
 
-          if (next.val == tiles[i].val) {
-            return true;
-          }
-        }
-      }
-    }
-    return false;
+    final tile = emptyTiles[random.nextInt(emptyTiles.length)];
+
+    tile.val = random.nextBool() ? 2 : 4;
   }
 
-  bool canswapLeft() => grid.any(canswap);
-  bool canswapRight() => grid.map((e) => e.reversed.toList()).any(canswap);
-  bool canswapUp() => col.any(canswap);
-  bool canswapDown() => col.map((e) => e.reversed.toList()).any(canswap);
+  void addNewTile() {
+    final empty = flattenedGrid.where((e) => e.val == 0).toList();
+    if (empty.isEmpty) return;
+    final random = Random();
+    empty.shuffle();
+    final tile = empty.first;
+    final value = random.nextBool() ? 2 : 4;
+    toAdd.add(Tile(tile.x, tile.y, value)..appear(controller));
+  }
 
   void doSwipe(void Function() swipefn) {
     if (isAnimating || gameOver) return;
@@ -262,7 +146,7 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
   }
 
   void swipeLeft() => grid.forEach(merge);
-  void swipeRigt() => grid.map((e) => e.reversed.toList()).forEach(merge);
+  void swipeRight() => grid.map((e) => e.reversed.toList()).forEach(merge);
   void swipeUp() => col.forEach(merge);
   void swipeDown() => col.map((e) => e.reversed.toList()).forEach(merge);
 
@@ -308,14 +192,54 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
     }
   }
 
-  void updateBestScore() {
-    if (score > bestScor) {
-      bestScor = score;
+  bool canswap(List<Tile> tiles) {
+    for (int i = 0; i < tiles.length; i++) {
+      if (tiles[i].val == 0) {
+        if (tiles.skip(i + 1).any((el) => el.val != 0)) {
+          return true;
+        }
+      } else {
+        final nextTiles = tiles.skip(i + 1).where((e) => e.val != 0);
+        if (nextTiles.isNotEmpty) {
+          final next = nextTiles.first;
+
+          if (next.val == tiles[i].val) {
+            return true;
+          }
+        }
+      }
     }
+    return false;
   }
+
+  bool canswapLeft() => grid.any(canswap);
+  bool canswapRight() => grid.map((e) => e.reversed.toList()).any(canswap);
+  bool canswapUp() => col.any(canswap);
+  bool canswapDown() => col.map((e) => e.reversed.toList()).any(canswap);
 
   bool canMove() {
     return canswapLeft() || canswapRight() || canswapUp() || canswapDown();
+  }
+
+  void updateBestScore() {
+    if (score > bestScore) {
+      bestScore = score;
+      _saveBestScore(bestScore);
+    }
+  }
+
+  Future<void> _loadBestScore() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getInt(_bestScoreKey);
+    if (!mounted || saved == null) return;
+    setState(() {
+      bestScore = saved;
+    });
+  }
+
+  Future<void> _saveBestScore(int value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_bestScoreKey, value);
   }
 
   void restartGame() {
