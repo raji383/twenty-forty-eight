@@ -1,5 +1,3 @@
-أكيد، هادي واحد **README.md احترافي** ومناسب لهاد project ديال Flutter 2048. تقدر تحطّو مباشرة فـ root ديال المشروع:
-
 # 🎮 2048 — Flutter
 
 A Flutter implementation of the classic **2048 puzzle game**, developed as part of a game development exercise.
@@ -50,6 +48,8 @@ The game ends when the board is full and there are no possible moves left.
 * [x] Score increases when tiles merge
 * [x] A new tile appears after every valid move
 * [x] Game-over detection
+* [x] Win detection — a "You Win!" overlay appears when a 2048 tile is created
+* [x] Keep Playing option after winning
 * [x] Restart functionality
 * [x] Current score tracking
 * [x] Best score tracking
@@ -67,8 +67,9 @@ The game ends when the board is full and there are no possible moves left.
 4. Two tiles with the same value merge when they collide.
 5. Every successful move creates a new tile in an empty position.
 6. Keep combining tiles and try to reach **2048**.
-7. If there are no legal moves remaining, the game is over.
-8. Press **Restart** to start a new game.
+7. When you create a 2048 tile, a **"You Win!"** overlay appears — press **Keep Playing** to continue or **New Game** to restart.
+8. If there are no legal moves remaining, the game is over.
+9. Press **Restart** to start a new game.
 
 ---
 
@@ -103,6 +104,7 @@ The interface includes:
 * Best score
 * Restart button
 * Game-over state
+* "You Win!" overlay with **Keep Playing** / **New Game** options
 * Tile animations
 
 The tile colors can vary depending on their values to make the board easier to read.
@@ -121,7 +123,7 @@ The tile colors can vary depending on their values to make the board easier to r
 
 ## 📂 Project Structure
 
-A possible project structure:
+Project structure:
 
 ```text
 lib/
@@ -132,10 +134,11 @@ lib/
 ├── game/
 │   └── game.dart
 └── widgets/
-    └── home.dart    
+    ├── home.dart
+    ├── game_board.dart
+    ├── gameover.dart
+    └── gamewon.dart
 ```
-
-The exact structure may differ depending on the implementation.
 
 ---
 
@@ -218,6 +221,8 @@ or
 
 A valid move must change the board. After every valid move, a new tile is randomly added to an empty cell.
 
+You **win** when a tile with the value **2048** is created. A "You Win!" overlay is shown and you can either keep playing or start a new game.
+
 The game is over when:
 
 * The board is completely full, **and**
@@ -228,18 +233,9 @@ The game is over when:
 
 ## 📸 Screenshots
 
-Add screenshots of the game here:
+![Gameplay](screenshots/gameplay.png)
 
-```text
-screenshots/
-├── gameplay.png
-├── merge.png
-└── game-over.png
-```
-
-Example:
-
-> Add your screenshots to the repository and reference them in this section.
+![Merge](screenshots/merge.png)
 
 ---
 
@@ -265,8 +261,7 @@ This project was created for educational purposes.
 
 Feel free to use the code as a reference for learning Flutter and game development.
 
-## auth
-```
-@azraji
-@abenramd
-```
+## Authors
+
+* @azraji
+* @abenramd
