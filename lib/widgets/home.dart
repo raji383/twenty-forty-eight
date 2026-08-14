@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:twenty_forty_eight/models/colors.dart';
 import 'package:twenty_forty_eight/widgets/gameover.dart';
+import 'package:twenty_forty_eight/widgets/gamewon.dart';
 import 'package:twenty_forty_eight/models/tile.dart';
 import 'package:twenty_forty_eight/widgets/game_board.dart';
 
@@ -21,6 +22,8 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
   int score = 0;
   int bestScore = 0;
   bool gameOver = false;
+  bool hasWon = false;
+  bool won = false;
   bool isAnimating = false;
   List<List<Tile>> grid = List.generate(
     4,
@@ -102,7 +105,14 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
                 bestScore: bestScore,
                 onRestart: restartGame,
               )
-            : null,
+            : won
+                ? GameWon(
+                    score: score,
+                    bestScore: bestScore,
+                    onContinue: () => setState(() => won = false),
+                    onRestart: restartGame,
+                  )
+                : null,
         canSwipe: (direction) => switch (direction) {
           SwipeDirection.up => canswapUp(),
           SwipeDirection.down => canswapDown(),
@@ -179,6 +189,10 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
           result += second.val;
           score += result;
           updateBestScore();
+          if (!hasWon && result >= 2048) {
+            hasWon = true;
+            won = true;
+          }
           second.moveTo(controller, tiles[i].x, tiles[i].y);
           second.bounce(controller);
           second.changeNumber(controller, result);
@@ -256,6 +270,8 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
 
       score = 0;
       gameOver = false;
+      hasWon = false;
+      won = false;
 
       final random = Random();
       final numberOfTiles = 3 + random.nextInt(2);
