@@ -14,9 +14,9 @@ class Tile {
     resetAnimations();
   }
   void resetAnimations() {
-    animationX = AlwaysStoppedAnimation(this.x.toDouble());
-    animationY = AlwaysStoppedAnimation(this.y.toDouble());
-    animationValue = AlwaysStoppedAnimation(this.val);
+    animationX = AlwaysStoppedAnimation(x.toDouble());
+    animationY = AlwaysStoppedAnimation(y.toDouble());
+    animationValue = AlwaysStoppedAnimation(val);
     scale = AlwaysStoppedAnimation(1.0);
   }
 

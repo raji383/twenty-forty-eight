@@ -48,7 +48,9 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
             grid[el.y][el.x].val = el.val;
           }
           toAdd.clear();
-          flattenedGrid.forEach((el) => el.resetAnimations());
+          for (var el in flattenedGrid) {
+            el.resetAnimations();
+          }
           isAnimating = false;
           if (!canMove()) {
             gameOver = true;
@@ -63,7 +65,9 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
       addRandomTile();
     }
 
-    flattenedGrid.forEach((el) => el.resetAnimations());
+    for (var el in flattenedGrid) {
+      el.resetAnimations();
+    }
   }
 
   @override
@@ -260,7 +264,9 @@ class _HomeState extends State<Home> with SingleTickerProviderStateMixin {
         addRandomTile();
       }
 
-      flattenedGrid.forEach((tile) => tile.resetAnimations());
+      for (var tile in flattenedGrid) {
+        tile.resetAnimations();
+      }
     });
   }
 }
