@@ -9,7 +9,7 @@ class MyApp extends StatelessWidget {
   const new({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  widget build(BuildContext context) {
     return const Game();
   }
 }
